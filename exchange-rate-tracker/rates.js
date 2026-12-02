@@ -3,13 +3,14 @@ const retry = require("../retry/retry");
 const { readFile, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const CACHE_FILE = path.join(__dirname, "rates-cache.json");
+const HISTORY_FILE = path.join(__dirname, "history.json");
 const CACHE_TTL = 60 * 60 * 1000;
 const API_URL = "https://open.er-api.com/v6/latest/USD";
 
 // Read the command from the terminal (process.argv).
 const command = process.argv[2];
-if (command !== "show") {
-    console.log("Usage: node rates.js show");
+if (command !== "show" && command !== "change") {
+    console.log("Usage: node rates.js show | change");
     process.exit(1);
 }
 
@@ -39,6 +40,117 @@ async function readCache() {
     } catch (error) {
         return null;
     }
+}
+
+
+async function readHistory() {
+    let historyData;
+
+    try {
+        historyData = await readFile(HISTORY_FILE, "utf-8");
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            return {};
+        }
+        throw error;
+    }
+
+    let history;
+
+    try {
+        history = JSON.parse(historyData);
+    } catch (error) {
+        throw new Error("history.json contains invalid JSON.", {
+            cause: error,
+        });
+    }
+
+    if (
+        !history ||
+        typeof history !== "object" ||
+        Array.isArray(history)
+    ) {
+        throw new Error("Invalid history structure.");
+    }
+
+    for (const [date, rates] of Object.entries(history)) {
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            !rates ||
+            typeof rates !== "object" ||
+            Array.isArray(rates) ||
+            !Number.isFinite(rates.GHS) ||
+            !Number.isFinite(rates.EUR) ||
+            rates.GHS <= 0 ||
+            rates.EUR <= 0
+        ) {
+            throw new Error(`Invalid historical data for ${date}.`);
+        }
+    }
+
+    return history;
+}
+
+
+async function saveDailySnapshot(rates) {
+    const history = await readHistory();
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (history[today]) {
+        return;
+    }
+
+    history[today] = rates;
+    await writeFile(HISTORY_FILE, JSON.stringify(history, null, 2));
+
+}
+
+function getDirection(difference) {
+    if (difference > 0) {
+        return "Increased";
+    } else if (difference < 0) {
+        return "Decreased";
+    } else {
+        return "Unchanged";
+    }
+}
+
+async function showDailyChange() {
+    const history = await readHistory();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const yesterdayDate = new Date();
+    yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+
+    const yesterday = yesterdayDate.toISOString().slice(0, 10);
+
+    if (!history[today] || !history[yesterday]) {
+        console.log("Unable to calculate daily change. Missing snapshot for today or yesterday.");
+        return;
+    }
+
+    const todayRates = history[today];
+    const yesterdayRates = history[yesterday];
+
+    const ghsDifference = todayRates.GHS - yesterdayRates.GHS;
+    const ghsPercentage = (ghsDifference / yesterdayRates.GHS) * 100;
+
+    const todayEurToGhs = todayRates.GHS / todayRates.EUR;
+    const yesterdayEurToGhs = yesterdayRates.GHS / yesterdayRates.EUR;
+
+    const eurDifference = todayEurToGhs - yesterdayEurToGhs;
+    const eurPercentage = (eurDifference / yesterdayEurToGhs) * 100;
+
+    const ghsDirection = getDirection(ghsDifference);
+    const eurDirection = getDirection(eurDifference);
+
+    console.log(
+        `USD -> GHS: ${ghsDirection} (${ghsDifference >= 0 ? "+" : ""}${ghsDifference.toFixed(4)}, ${ghsPercentage >= 0 ? "+" : ""}${ghsPercentage.toFixed(2)}%)`
+    );
+
+    console.log(
+        `EUR -> GHS: ${eurDirection} (${eurDifference >= 0 ? "+" : ""}${eurDifference.toFixed(4)}, ${eurPercentage >= 0 ? "+" : ""}${eurPercentage.toFixed(2)}%)`
+    );
 }
 
 
@@ -108,6 +220,8 @@ async function main() {
         }
     }
 
+    await saveDailySnapshot(rates);
+
     const eurToGhs = rates.GHS / rates.EUR;
     const formattedDate = new Date(fetchedAt).toLocaleString();
 
@@ -121,4 +235,17 @@ async function main() {
 
 };
 
-main();
+async function runCommand() {
+    try {
+        if (command === "show") {
+            await main();
+        } else if (command === "change") {
+            await showDailyChange();
+        }
+    } catch (error) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = 1;
+    }
+}
+
+runCommand();
