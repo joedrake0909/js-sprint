@@ -9,8 +9,35 @@ const API_URL = "https://open.er-api.com/v6/latest/USD";
 
 // Read the command from the terminal (process.argv).
 const command = process.argv[2];
-if (command !== "show" && command !== "change") {
-    console.log("Usage: node rates.js show | change");
+if (command !== "show" &&
+    command !== "change" &&
+    command !== "alert"
+ ) {
+    console.log("Usage: node rates.js show | change | alert <currency> <threshold>");
+    process.exit(1);
+}
+
+const currency = process.argv[3];
+const threshold = Number(process.argv[4]);
+
+if (
+    command === "alert" &&
+    (
+        !currency ||
+        !Number.isFinite(threshold) ||
+        threshold <= 0
+    )
+) {
+    console.log("Usage: node rates.js alert <currency> <positive-threshold>");
+    process.exit(1);
+}
+
+if (
+    command === "alert" &&
+    currency !== "USD" &&
+    currency !== "EUR"
+) {
+    console.log("Supported currencies: USD, EUR");
     process.exit(1);
 }
 
@@ -191,8 +218,17 @@ async function fetchRates() {
     
 }
 
+function getRateForCurrency(rates, currency) {
+    if (currency === "USD") {
+        return rates.GHS;
+    } else if (currency === "EUR") {
+        return rates.GHS / rates.EUR;
+    }
 
-async function main() {
+    throw new Error(`Unsupported currency: ${currency}`);
+}
+
+async function getCurrentRates() {
     let rates;
     let fetchedAt;
     let source;
@@ -206,19 +242,45 @@ async function main() {
     } else {
         try {
             console.log("No fresh cache. Fetching from API...");
+
             rates = await fetchRates();
             fetchedAt = Date.now();
             source = "Network";
+
             const cacheData = { rates, fetchedAt };
+
             await writeFile(CACHE_FILE, JSON.stringify(cacheData, null, 2));
 
         } catch (error) {
-            console.error("Unable to retrieve fresh exchange rates at the moment");
-            console.error("Please check your internet connection and try again");
-            process.exitCode = 1;
-            return;
+            throw new Error(
+                "Unable to retrieve fresh exchange rates. Please check your internet connection and try again.",
+                { cause: error }
+            );
         }
+
     }
+
+    return { rates, fetchedAt, source };
+}
+
+
+async function showAlert() {
+    const { rates } = await getCurrentRates();
+    const currentRate = getRateForCurrency(rates, currency);
+
+    if (currentRate > threshold) {
+        console.log(
+            `ALERT: 1 ${currency} = ${currentRate.toFixed(4)} GHS (above threshold of ${threshold} GHS).`
+        );
+    } else {
+        console.log(
+            `No alert: 1 ${currency} = ${currentRate.toFixed(4)} GHS (at or below threshold of ${threshold} GHS).`
+        );
+    }
+}
+
+async function main() {
+    const { rates, fetchedAt, source } = await getCurrentRates();
 
     await saveDailySnapshot(rates);
 
@@ -241,6 +303,8 @@ async function runCommand() {
             await main();
         } else if (command === "change") {
             await showDailyChange();
+        } else if (command === "alert") {
+            await showAlert();
         }
     } catch (error) {
         console.error(`Error: ${error.message}`);

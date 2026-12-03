@@ -16,6 +16,10 @@ The application uses an API to retrieve exchange rates, implements retry logic f
 - Validate API responses and cached exchange-rate data.
 - Display the data source (Network or Cache).
 - Handle network failures with user-friendly error messages.
+- Save daily exchange-rate snapshots in `history.json`.
+- Compare current exchange rates against the previous day's rates.
+- Set custom exchange-rate thresholds and receive alerts when exceeded.
+
 
 ## Requirements
 
@@ -66,6 +70,42 @@ Source: Network
 
 The displayed exchange rates are illustrative and will change as market rates change.
 
+
+### Compare Daily Exchange Rates
+
+```bash
+node rates.js change
+```
+
+Compares today's exchange rates with the previous day's saved rates and reports whether each rate increased, decreased, or remained unchanged.
+
+### Set Exchange-Rate Alerts
+
+```bash
+node rates.js alert USD 16.5
+node rates.js alert EUR 13.5
+```
+
+The alert command accepts:
+
+- A supported currency (`USD` or `EUR`).
+- A positive exchange-rate threshold in GHS.
+
+The application retrieves the current rate and compares it against the specified threshold.
+
+- If the rate exceeds the threshold, an alert is displayed.
+- If the rate is at or below the threshold, a no-alert message is displayed.
+
+Example output:
+
+```text
+ALERT: 1 USD = 11.8742 GHS (above threshold of 10 GHS).
+```
+
+```text
+No alert: 1 USD = 11.8742 GHS (at or below threshold of 16.5 GHS).
+```
+
 ## Caching Behaviour
 
 - Successful API responses are saved in `rates-cache.json`.
@@ -74,6 +114,18 @@ The displayed exchange rates are illustrative and will change as market rates ch
 - Expired, missing, or invalid cache data triggers a fresh API request.
 - If fresh rates cannot be retrieved, the application displays an error instead of using stale rates.
 - The cache file is excluded from version control through `.gitignore`.
+
+
+## Historical Rate Tracking
+
+- Daily exchange-rate snapshots are saved in `history.json`.
+- Each snapshot is identified by its date.
+- Only one snapshot is saved per day.
+- Historical snapshots are preserved for comparison.
+- The `change` command compares the current day's rates with the previous day's rates.
+- Changes are reported as increased, decreased, or unchanged.
+
+The history file is generated at runtime and should not be committed if excluded by `.gitignore`.
 
 ## API
 
@@ -106,8 +158,10 @@ exchange-rate-tracker/
 ├── rates.js
 ├── README.md
 ├── .gitignore
-└── rates-cache.json  (generated at runtime, not committed)
+├── rates-cache.json  (generated at runtime)
+└── history.json      (generated at runtime)
 ```
+
 
 The retry utility is imported from the parent repository:
 
@@ -119,8 +173,11 @@ retry/
 ## Current Scope
 
 This version implements:
+
 - V1: Fetch and display exchange rates.
 - V2: Cache exchange rates for one hour.
 - V3: Report whether rates came from the cache or network.
+- V4: Save daily exchange-rate history and calculate daily changes.
+- V5: Monitor exchange rates using user-defined thresholds and display alerts.
 
-Historical rate tracking, percentage changes, price alerts, and automated tests are planned for future versions.
+Automated cache testing with an injectable clock is planned for V6.
