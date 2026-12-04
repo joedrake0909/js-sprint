@@ -1,4 +1,3 @@
-
 # Exchange Rate Tracker CLI
 
 A command-line application built with Node.js that retrieves USD exchange rates, converts EUR to GHS, and displays the latest exchange-rate information.
@@ -19,7 +18,7 @@ The application uses an API to retrieve exchange rates, implements retry logic f
 - Save daily exchange-rate snapshots in `history.json`.
 - Compare current exchange rates against the previous day's rates.
 - Set custom exchange-rate thresholds and receive alerts when exceeded.
-
+- Run automated tests using Node.js's built-in test runner.
 
 ## Requirements
 
@@ -70,7 +69,6 @@ Source: Network
 
 The displayed exchange rates are illustrative and will change as market rates change.
 
-
 ### Compare Daily Exchange Rates
 
 ```bash
@@ -115,7 +113,6 @@ No alert: 1 USD = 11.8742 GHS (at or below threshold of 16.5 GHS).
 - If fresh rates cannot be retrieved, the application displays an error instead of using stale rates.
 - The cache file is excluded from version control through `.gitignore`.
 
-
 ## Historical Rate Tracking
 
 - Daily exchange-rate snapshots are saved in `history.json`.
@@ -151,17 +148,52 @@ It implements:
 - Random jitter to prevent synchronized retry attempts.
 - Response and exchange-rate validation within the retry operation.
 
+## Automated Testing
+
+The project uses Node.js's built-in test runner and assertion module. No external testing packages are required.
+
+Run the complete test suite:
+
+```bash
+node --test
+```
+
+The automated tests cover:
+
+### Cache Validation (`cache.test.js`)
+
+- Returns fresh cached data.
+- Rejects expired cached data.
+- Handles invalid JSON.
+- Rejects invalid exchange-rate values.
+- Handles missing cache files.
+- Rejects future cache timestamps.
+
+### Cache and Network Selection (`cache.test.js`)
+
+- Uses fresh cached data without fetching from the network.
+- Fetches rates from the network when the cache is unavailable.
+- Verifies that newly fetched rates are written to the cache.
+
+### Retry Behaviour (`retry.test.js`)
+
+- Verifies that temporary failures are retried.
+- Confirms that the operation succeeds when a later attempt works.
+
+The cache and network tests use dependency injection to replace real dependencies with controlled test functions. This allows the application logic to be tested without relying on live API requests or modifying the actual cache file.
+
 ## Project Structure
 
 ```text
 exchange-rate-tracker/
 ├── rates.js
+├── cache.test.js
+├── retry.test.js
 ├── README.md
 ├── .gitignore
 ├── rates-cache.json  (generated at runtime)
 └── history.json      (generated at runtime)
 ```
-
 
 The retry utility is imported from the parent repository:
 
@@ -179,5 +211,4 @@ This version implements:
 - V3: Report whether rates came from the cache or network.
 - V4: Save daily exchange-rate history and calculate daily changes.
 - V5: Monitor exchange rates using user-defined thresholds and display alerts.
-
-Automated cache testing with an injectable clock is planned for V6.
+- V6: Implement automated testing for cache validation, cache/network selection, and retry behaviour.

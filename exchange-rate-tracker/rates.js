@@ -7,45 +7,56 @@ const HISTORY_FILE = path.join(__dirname, "history.json");
 const CACHE_TTL = 60 * 60 * 1000;
 const API_URL = "https://open.er-api.com/v6/latest/USD";
 
-// Read the command from the terminal (process.argv).
-const command = process.argv[2];
-if (command !== "show" &&
-    command !== "change" &&
-    command !== "alert"
- ) {
-    console.log("Usage: node rates.js show | change | alert <currency> <threshold>");
-    process.exit(1);
+function validateCommand() {
+
+    // Read the command from the terminal (process.argv).
+    const command = process.argv[2];
+    if (command !== "show" &&
+        command !== "change" &&
+        command !== "alert"
+    ) {
+        console.log("Usage: node rates.js show | change | alert <currency> <threshold>");
+        process.exit(1);
+    }
+
+
+    const currency = process.argv[3];
+    const threshold = Number(process.argv[4]);
+
+    if (
+        command === "alert" &&
+        (
+            !currency ||
+            !Number.isFinite(threshold) ||
+            threshold <= 0
+        )
+    ) {
+        console.log("Usage: node rates.js alert <currency> <positive-threshold>");
+        process.exit(1);
+    }
+
+    if (
+        command === "alert" &&
+        currency !== "USD" &&
+        currency !== "EUR"
+    ) {
+        console.log("Supported currencies: USD, EUR");
+        process.exit(1);
+    }
+
+    return {
+        command,
+        currency,
+        threshold
+    };
 }
 
-const currency = process.argv[3];
-const threshold = Number(process.argv[4]);
-
-if (
-    command === "alert" &&
-    (
-        !currency ||
-        !Number.isFinite(threshold) ||
-        threshold <= 0
-    )
-) {
-    console.log("Usage: node rates.js alert <currency> <positive-threshold>");
-    process.exit(1);
-}
-
-if (
-    command === "alert" &&
-    currency !== "USD" &&
-    currency !== "EUR"
-) {
-    console.log("Supported currencies: USD, EUR");
-    process.exit(1);
-}
 
 // Check whether a fresh cache exists and is valid (less than 1 hour old).
-async function readCache() {
+async function readCache(now = Date.now(), cacheFile = CACHE_FILE) {
 
     try {
-        const data = await readFile(CACHE_FILE, "utf-8");
+        const data = await readFile(cacheFile, "utf-8");
         const cache = JSON.parse(data);
 
         if (!Number.isFinite(cache.fetchedAt) ||
@@ -57,7 +68,7 @@ async function readCache() {
             return null;
         }
 
-        const age = Date.now() - cache.fetchedAt;
+        const age = now - cache.fetchedAt;
 
         if (age < 0 || age >= CACHE_TTL) {
             throw new Error("Cache is too old");
@@ -228,12 +239,15 @@ function getRateForCurrency(rates, currency) {
     throw new Error(`Unsupported currency: ${currency}`);
 }
 
-async function getCurrentRates() {
+async function getCurrentRates(cacheReader = readCache,
+    rateFetcher = fetchRates,
+    cacheWriter = writeFile
+    ) {
     let rates;
     let fetchedAt;
     let source;
 
-    const cache = await readCache();
+    const cache = await cacheReader();
 
     if (cache) {
         rates = cache.rates;
@@ -243,13 +257,13 @@ async function getCurrentRates() {
         try {
             console.log("No fresh cache. Fetching from API...");
 
-            rates = await fetchRates();
+            rates = await rateFetcher();
             fetchedAt = Date.now();
             source = "Network";
 
             const cacheData = { rates, fetchedAt };
 
-            await writeFile(CACHE_FILE, JSON.stringify(cacheData, null, 2));
+            await cacheWriter(CACHE_FILE, JSON.stringify(cacheData, null, 2));
 
         } catch (error) {
             throw new Error(
@@ -264,7 +278,7 @@ async function getCurrentRates() {
 }
 
 
-async function showAlert() {
+async function showAlert(currency, threshold) {
     const { rates } = await getCurrentRates();
     const currentRate = getRateForCurrency(rates, currency);
 
@@ -297,14 +311,14 @@ async function main() {
 
 };
 
-async function runCommand() {
+async function runCommand({command, currency, threshold }) {
     try {
         if (command === "show") {
             await main();
         } else if (command === "change") {
             await showDailyChange();
         } else if (command === "alert") {
-            await showAlert();
+            await showAlert(currency, threshold);
         }
     } catch (error) {
         console.error(`Error: ${error.message}`);
@@ -312,4 +326,13 @@ async function runCommand() {
     }
 }
 
-runCommand();
+
+if (require.main === module) {
+    const args = validateCommand();
+    runCommand(args);
+}
+
+module.exports = {
+    readCache,
+    getCurrentRates
+};
