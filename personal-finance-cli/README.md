@@ -54,17 +54,25 @@ node index.js
 
 - Wednesday Build: Core features complete.
 - Thursday Build 1: Multi-currency conversion complete.
+- Thursday Build 2: JSON persistence and class reconstruction complete.
 
 Upcoming development:
-- JSON data persistence.
 - Automated tests.
-- Type checking with JSDoc and `// @ts-check`.
+- Type checking with JSDoc and // @ts-check.
 
 ### 4. Multi-Currency Conversion
-- Supports GHS, USD, and EUR transactions.
-- Retrieves exchange rates using the existing Exchange Rate Tracker.
-- Reuses the existing retry mechanism for API failures.
+- Supports GHS, USD, and EUR.
+- Reuses the Exchange Rate Tracker.
+- Uses the existing retry mechanism for API failures.
 - Converts transaction amounts into GHS.
 - Preserves original transaction amounts and currencies.
-- Validates transaction arrays, amounts, and supported currencies.
-- Generates category and monthly reports using GHS equivalents.
+- Validates transaction input, amounts, and currencies.
+- Generates monthly and category reports using GHS equivalents.
+
+### 5. JSON Persistence
+- Saves accounts and transactions to data.json.
+- Uses Node.js fs/promises for file operations.
+- Serializes data using JSON.stringify().
+- Loads data using JSON.parse().
+- Reconstructs Account and Transaction class instances.
+- Restores private account balances through constructors.

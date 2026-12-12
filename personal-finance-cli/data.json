@@ -1,0 +1,43 @@
+{
+  "accounts": [
+    {
+      "id": "A001",
+      "type": "Cash",
+      "balance": 500
+    }
+  ],
+  "transactions": [
+    {
+      "id": "T001",
+      "accountId": "A001",
+      "amount": 50,
+      "category": "Food",
+      "date": "2026-12-02",
+      "currency": "GHS"
+    },
+    {
+      "id": "T002",
+      "accountId": "A002",
+      "amount": 100,
+      "category": "Transport",
+      "date": "2026-12-03",
+      "currency": "USD"
+    },
+    {
+      "id": "T003",
+      "accountId": "A003",
+      "amount": 200,
+      "category": "Food",
+      "date": "2026-12-04",
+      "currency": "EUR"
+    },
+    {
+      "id": "T004",
+      "accountId": "A001",
+      "amount": 30,
+      "category": "Utilities",
+      "date": "2026-12-05",
+      "currency": "GHS"
+    }
+  ]
+}
