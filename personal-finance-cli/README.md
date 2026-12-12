@@ -52,10 +52,19 @@ node index.js
 
 ## Current Status
 
-Wednesday's core implementation is complete.
+- Wednesday Build: Core features complete.
+- Thursday Build 1: Multi-currency conversion complete.
 
 Upcoming development:
-- Multi-currency transaction conversion.
 - JSON data persistence.
 - Automated tests.
 - Type checking with JSDoc and `// @ts-check`.
+
+### 4. Multi-Currency Conversion
+- Supports GHS, USD, and EUR transactions.
+- Retrieves exchange rates using the existing Exchange Rate Tracker.
+- Reuses the existing retry mechanism for API failures.
+- Converts transaction amounts into GHS.
+- Preserves original transaction amounts and currencies.
+- Validates transaction arrays, amounts, and supported currencies.
+- Generates category and monthly reports using GHS equivalents.

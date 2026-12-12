@@ -334,5 +334,6 @@ if (require.main === module) {
 
 module.exports = {
     readCache,
-    getCurrentRates
+    getCurrentRates,
+    getRateForCurrency
 };

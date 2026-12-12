@@ -1,12 +1,12 @@
 function calculateSpendingByCategory(transactions) {
    const totals = transactions.reduce((acc, transaction) => {
-    const { category, amount} = transaction;
+    const { category, amountGHS } = transaction;
 
     if(!acc[category]) {
         acc[category] = 0;
     }
 
-    acc[category] += amount;
+    acc[category] += amountGHS;
 
     return acc;
    }, {});
@@ -32,6 +32,18 @@ function groupTransactionsByMonth(transactions) {
 
 }
 
+function calculateMonthlySpending(monthlyGroups) {
+    const monthlyTotals = {};
+
+    for (const [month, transactions] of monthlyGroups.entries()) {
+        let total = 0;
+        for (const transaction of transactions) {
+            total += transaction.amountGHS;
+        }
+        monthlyTotals[month] = total;
+    }
+    return monthlyTotals;
+}
 
 
-module.exports = { calculateSpendingByCategory, groupTransactionsByMonth };
+module.exports = { calculateSpendingByCategory, groupTransactionsByMonth, calculateMonthlySpending };
