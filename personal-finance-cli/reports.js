@@ -1,5 +1,21 @@
+// @ts-check
+
+/**
+ * @typedef {Object} ReportTransaction
+ * @property {string} category
+ * @property {number} amountGHS
+ * @property {string} date
+ */
+
+/**
+ * 
+ * @param {ReportTransaction[]} transactions
+ * @returns {Record<string, number>}
+ */
+
 function calculateSpendingByCategory(transactions) {
-   const totals = transactions.reduce((acc, transaction) => {
+   /** @type {Record<string, number>} */
+   const totals = transactions.reduce((/** @type {Record<string, number>} */ acc, transaction) => {
     const { category, amountGHS } = transaction;
 
     if(!acc[category]) {
@@ -9,30 +25,45 @@ function calculateSpendingByCategory(transactions) {
     acc[category] += amountGHS;
 
     return acc;
-   }, {});
+   },
+    /** @type {Record<string, number>} */
+    {});
 
    return totals;
 }
 
+
+/**
+ * @param {ReportTransaction[]} transactions
+ * @returns {Map<string, ReportTransaction[]>}
+ */
 function groupTransactionsByMonth(transactions) {
+    /** @type {Map<string, ReportTransaction[]>} */
     const grouped = new Map();
 
     for (const transaction of transactions) {
         const month = transaction.date.slice(0, 7);
 
-        if (!grouped.has(month)) {
-            grouped.set(month, []);
-        }
+        const monthTransactions = grouped.get(month);
 
-        grouped.get(month).push(transaction);
-
+    if (monthTransactions) {
+        monthTransactions.push(transaction);
+    } else {
+        grouped.set(month, [transaction]);
+    }
     }
 
     return grouped;
 
 }
 
+
+/**
+ * @param {Map<string, ReportTransaction[]>} monthlyGroups
+ * @returns {Record<string, number>}
+ */
 function calculateMonthlySpending(monthlyGroups) {
+    /** @type {Record<string, number>} */
     const monthlyTotals = {};
 
     for (const [month, transactions] of monthlyGroups.entries()) {

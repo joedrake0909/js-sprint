@@ -1,3 +1,10 @@
+/**
+ * @param {import("./transactions")[]} transactions
+ * @param {Record<string, number>} rates
+ * @returns {(import("./transactions") & {amountGHS: number})[]}
+ */
+
+
 
 const { getCurrentRates, getRateForCurrency } = require("../exchange-rate-tracker/rates");
 const Account = require("./account");
@@ -20,6 +27,14 @@ const transactions = [
     new Transaction("T004", "A001", 30, "Utilities", "2026-12-05", "GHS")
 ];
 
+
+
+
+/**
+ * @param {import("./transactions")[]} transactions
+ * @param {{GHS: number, EUR: number}} rates
+ * @returns {(import("./transactions") & {amountGHS: number})[]}
+ */
 function convertTransactions(transactions, rates) {
     if (!Array.isArray(transactions)) {
         throw new Error("Transactions must be an array.");

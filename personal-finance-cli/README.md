@@ -55,10 +55,34 @@ node index.js
 - Wednesday Build: Core features complete.
 - Thursday Build 1: Multi-currency conversion complete.
 - Thursday Build 2: JSON persistence and class reconstruction complete.
+- Friday Build: Report calculations and automated testing complete.
+- Saturday Build: JSDoc annotations and TypeScript static checking complete.
 
-Upcoming development:
-- Automated tests.
-- Type checking with JSDoc and // @ts-check.
+### Testing
+- Uses Node.js built-in test runner.
+- Includes 9 automated tests covering category spending, monthly grouping, decimal amounts, zero-value transactions, and empty collections.
+- All 9 tests currently pass.
+
+Run tests:
+
+```bash
+npm test
+```
+
+### Static Type Checking
+- Uses JSDoc annotations to describe function parameters and return types.
+- Uses `// @ts-check` to enable JavaScript type checking.
+- Uses TypeScript with `--checkJs` and `--noEmit` to identify type errors without compiling JavaScript files.
+
+Run type checking:
+
+```bash
+npx tsc --allowJs --checkJs --noEmit --target ES2022 --module Node16 --moduleResolution Node16 --types node --strict false persistence.js reports.js account.js transactions.js index.js
+```
+
+### Upcoming Development
+- Final application verification.
+- Final project review and Git commit.
 
 ### 4. Multi-Currency Conversion
 - Supports GHS, USD, and EUR.
