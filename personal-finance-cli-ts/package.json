@@ -1,0 +1,24 @@
+{
+  "name": "personal-finance-cli-ts",
+  "version": "1.0.0",
+  "description": "A TypeScript personal finance CLI with multi-currency conversion, JSON persistence and spending reports.",
+  "main": "index.ts",
+  "scripts": {
+    "start": "node index.ts",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "typescript",
+    "personal-finance",
+    "nodejs",
+    "cli"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
